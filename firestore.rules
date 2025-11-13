@@ -1,0 +1,40 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    function isVIT() {
+      return request.auth != null &&
+             (request.auth.token.email.matches('.*@vit\\.ac\\.in$') ||
+              request.auth.token.email.matches('.*@vitstudent\\.ac\\.in$'));
+    }
+
+    match /users/{userId} {
+      allow create: if isVIT() && request.auth.uid == userId;
+      allow read, update, delete: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Allow VIT verification temporary documents
+    match /users/{document} {
+      allow create, read, update, delete: if document.matches('temp_.*'); // Allow for VIT verification flow
+    }
+
+    match /restaurants/{restId} {
+      allow read: if true;
+      allow create: if isVIT();
+      allow update, delete: if request.auth != null && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /restaurants/{restId}/menuItems/{menuId} {
+      allow read: if true;
+      allow create, update, delete: if request.auth != null &&
+        request.auth.uid == get(/databases/$(database)/documents/restaurants/$(restId)).data.ownerId;
+    }
+
+    match /orders/{orderId} {
+      allow create: if isVIT() && request.auth.uid == request.resource.data.userId;
+      allow read, update: if isVIT() &&
+        (request.auth.uid == resource.data.userId ||
+         request.auth.uid == resource.data.restaurantOwnerId);
+    }
+  }
+}

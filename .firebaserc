@@ -1,0 +1,19 @@
+{
+  "projects": {
+    "default": "cafeteria-vit-e9127"
+  },
+  "targets": {},
+  "emulators": {
+    "default": {
+      "functions": [
+        "functions"
+      ],
+      "firestore": [
+        "firestore"
+      ],
+      "auth": [
+        "auth"
+      ]
+    }
+  }
+}

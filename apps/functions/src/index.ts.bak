@@ -1,0 +1,38 @@
+// apps/functions/src/index.ts
+import * as functions from "firebase-functions";
+import * as admin from "firebase-admin";
+
+admin.initializeApp();
+
+// Simple HTTP to test
+export const helloWorld = functions.https.onRequest((req, res) => {
+  res.send("Cafeteria functions: helloWorld (v1)");
+});
+
+export const setVitClaim = functions.auth.user().onCreate(async (user: any) => {
+  const email = (user.email || "").toString().toLowerCase();
+  const uid = user.uid;
+
+  const isVit =
+    email.endsWith("@vit.ac.in") || email.endsWith("@vitstudent.ac.in");
+
+  try {
+    // set custom claim
+    await admin.auth().setCustomUserClaims(uid, { vitVerified: isVit });
+
+    // Use Timestamp.now() instead of FieldValue.serverTimestamp()
+    await admin.firestore().collection("users").doc(uid).set(
+      {
+        email,
+        name: user.displayName || null,
+        vitVerified: isVit,
+        createdAt: admin.firestore.Timestamp.now()
+      },
+      { merge: true }
+    );
+
+    functions.logger.info("setVitClaim done", { uid, vitVerified: isVit });
+  } catch (err) {
+    functions.logger.error("setVitClaim error", err);
+  }
+});
